@@ -17,8 +17,12 @@ func main() {
 	case "server":
 		startServer()
 	case "client":
-		startClient()
+		fmt.Println("Enter host ip")
+		var host string
+		fmt.Scan(&host)
+		startClient(host)
 	default:
 		fmt.Println("Unknown command:", os.Args[1])
 	}
+
 }

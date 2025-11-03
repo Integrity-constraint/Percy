@@ -4,12 +4,11 @@ import (
 	"fmt"
 	"log"
 	"net"
-	"time"
 )
 
 const (
 	Host = "0.0.0.0"
-	Port = "8080"
+	Port = "443"
 	Type = "tcp"
 )
 
@@ -21,7 +20,11 @@ func startServer() {
 	defer listen.Close()
 
 	fmt.Printf("Server listening on %s:%s\n", Host, Port)
-
+	adress, _ := net.InterfaceAddrs()
+	fmt.Printf("Available IPs: \n")
+	for _, adr := range adress {
+		fmt.Printf(" -%s\n", adr)
+	}
 	for {
 		conn, err := listen.Accept()
 		if err != nil {
@@ -35,19 +38,23 @@ func startServer() {
 func handleRequest(conn net.Conn) {
 	defer conn.Close()
 
-	buffer := make([]byte, 1024)
-	n, err := conn.Read(buffer)
-	if err != nil {
-		log.Println("Read error:", err)
-		return
-	}
+	fmt.Printf("Client Connected %s\n", conn.RemoteAddr())
 
-	message := string(buffer[:n])
-	currentTime := time.Now().Format(time.ANSIC)
-	response := fmt.Sprintf("Получено: %s. Время: %s", message, currentTime)
+	for {
+		buffer := make([]byte, 1024)
+		n, err := conn.Read(buffer)
+		if err != nil {
+			fmt.Print("Client Error, disconnecting %s", conn.RemoteAddr())
+			return
+		}
 
-	_, err = conn.Write([]byte(response))
-	if err != nil {
-		log.Println("Write error:", err)
+		message := string(buffer[:n])
+		fmt.Printf("Received from %s: %s \n", conn.RemoteAddr(), message)
+
+		fmt.Sprintf("Response: %s", message)
+		if err != nil {
+			fmt.Print("Sending error %s", conn.RemoteAddr())
+			return
+		}
 	}
 }

@@ -1,46 +1,62 @@
 package main
 
 import (
+	"bufio"
 	"fmt"
 	"net"
 	"os"
+	"strings"
 )
 
 const (
-	host = "localhost"
-	port = "8080"
+	port = "443"
 	TypE = "tcp"
 )
 
-func startClient() {
-	tcpServer, err := net.ResolveTCPAddr(TypE, host+":"+port)
+func startClient(host string) {
+	conn, err := net.Dial("tcp", host+":"+port)
 	if err != nil {
-		fmt.Println("ResolveTCPAddr error:", err.Error())
-		os.Exit(1)
-	}
-
-	conn, err := net.DialTCP("tcp", nil, tcpServer)
-	if err != nil {
-		fmt.Println("DialTCP error:", err.Error())
-		os.Exit(1)
+		fmt.Println("Connection Error ", err.Error())
+		return
 	}
 	defer conn.Close()
+	fmt.Printf("Connected to %v", host)
 
-	var message string
-	fmt.Scan(&message)
+	go ReadFromServer(conn)
 
-	_, err = conn.Write([]byte(message))
-	if err != nil {
-		fmt.Println("Write error:", err.Error())
-		os.Exit(1)
+	reader := bufio.NewReader(os.Stdin)
+
+	for {
+		fmt.Print("> ")
+		texT, _ := reader.ReadString('\n')
+		texT = strings.TrimSpace(texT)
+
+		if texT == "exit" {
+
+			break
+		}
+
+		_, err := conn.Write([]byte(texT))
+		if err != nil {
+			fmt.Println("Ошибка отправки:", err)
+			break
+		}
 	}
+}
 
-	received := make([]byte, 1024)
-	n, err := conn.Read(received)
-	if err != nil {
-		fmt.Println("Read error:", err.Error())
-		os.Exit(1)
+func ReadFromServer(conn net.Conn) {
+
+	buffer := make([]byte, 1024)
+
+	for {
+		n, err := conn.Read(buffer)
+
+		if err != nil {
+
+			fmt.Println("\n Connection lost")
+
+			os.Exit(0)
+		}
+		fmt.Printf("\n Server: %s\n", string(buffer[:n]))
 	}
-
-	fmt.Println("Received:", string(received[:n]))
 }
